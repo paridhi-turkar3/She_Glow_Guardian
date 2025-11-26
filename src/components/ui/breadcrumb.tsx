@@ -68,13 +68,15 @@ BreadcrumbSeparator.displayName = "BreadcrumbSeparator";
 
 const BreadcrumbEllipsis = ({ className, ...props }: React.ComponentProps<"span">) => (
   <span
-    role="presentation"
-    aria-hidden="true"
-    className={cn("flex h-9 w-9 items-center justify-center", className)}
+    role="button"
+    aria-label="More"
+    className={cn(
+      "flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-white transition-colors hover:bg-brand-800",
+      className,
+    )}
     {...props}
   >
-    <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More</span>
+    <MoreHorizontal className="h-4 w-4 text-accent-300" />
   </span>
 );
 BreadcrumbEllipsis.displayName = "BreadcrumbElipssis";

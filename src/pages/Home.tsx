@@ -151,7 +151,7 @@ const Home = () => {
             transition={{ delay: 0.2 }}
           >
             <motion.h1 
-              className="text-4xl md:text-5xl font-bold mb-4 gradient-text leading-tight"
+              className="text-4xl md:text-5xl font-bold mb-4 text-white leading-tight"
               animate={{
                 backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'],
               }}

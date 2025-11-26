@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { latitude, longitude, distressLevel } = await req.json();
+    const { latitude, longitude, distressLevel, message } = await req.json();
 
     const twilioSid = Deno.env.get("TWILIO_ACCOUNT_SID");
     const twilioToken = Deno.env.get("TWILIO_AUTH_TOKEN");
@@ -27,13 +27,14 @@ serve(async (req) => {
       ? `Location: https://maps.google.com?q=${latitude},${longitude}`
       : "Location: unavailable";
 
-    const message = `HELP! SOS from SHE Safety App.
+    const header = message ? `${message}\n\n` : "";
+    const message = `${header}HELP! SOS from SHE Safety App.
 
-Distress: ${distressLevel || "HIGH"}
-Time: ${new Date().toLocaleString()}
-${locationLine}
+  Distress: ${distressLevel || "HIGH"}
+  Time: ${new Date().toLocaleString()}
+  ${locationLine}
 
-Please call or contact emergency services now.`;
+  Please call or contact emergency services now.`;
 
     console.log("Sending SMS to:", emergencyContact);
     console.log("Message:", message);

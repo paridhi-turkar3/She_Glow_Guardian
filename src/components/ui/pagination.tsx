@@ -63,9 +63,16 @@ const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof Pag
 PaginationNext.displayName = "PaginationNext";
 
 const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<"span">) => (
-  <span aria-hidden className={cn("flex h-9 w-9 items-center justify-center", className)} {...props}>
-    <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More pages</span>
+  <span
+    role="button"
+    aria-label="More pages"
+    className={cn(
+      "flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-white transition-colors hover:bg-brand-800",
+      className,
+    )}
+    {...props}
+  >
+    <MoreHorizontal className="h-4 w-4 text-accent-300" />
   </span>
 );
 PaginationEllipsis.displayName = "PaginationEllipsis";

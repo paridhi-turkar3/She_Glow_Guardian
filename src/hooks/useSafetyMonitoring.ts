@@ -27,6 +27,8 @@ export const useSafetyMonitoring = () => {
   });
 
   const audioRecorder = useRef<AudioRecorder | null>(null);
+  const speechRecognition = useRef<any>(null);
+  const lastKeywordTrigger = useRef<number>(0);
   const motionDetector = useRef<MotionDetector | null>(null);
   const locationTracker = useRef<LocationTracker | null>(null);
   const monitoringInterval = useRef<NodeJS.Timeout | null>(null);
@@ -67,6 +69,48 @@ export const useSafetyMonitoring = () => {
       // Start audio monitoring
       if (!audioRecorder.current) {
         audioRecorder.current = new AudioRecorder();
+      }
+
+      // Start speech keyword recognition (if available)
+      try {
+        const win = window as any;
+        const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+        if (SpeechRecognition && !speechRecognition.current) {
+          speechRecognition.current = new SpeechRecognition();
+          speechRecognition.current.continuous = true;
+          speechRecognition.current.interimResults = false;
+          speechRecognition.current.lang = "en-US";
+
+          speechRecognition.current.onresult = (event: any) => {
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+              if (event.results[i].isFinal) {
+                const transcript = event.results[i][0].transcript.trim().toLowerCase();
+                console.log("Speech transcript:", transcript);
+                const keywords = ["help me", "help", "save me", "stop", "no", "call help"];
+                if (keywords.some(k => transcript.includes(k))) {
+                  const now = Date.now();
+                  // avoid repeated triggers within 30s
+                  if (now - lastKeywordTrigger.current > 30000) {
+                    lastKeywordTrigger.current = now;
+                    toast({ title: "Voice keyword detected", description: `Heard: \"${transcript}\"`, variant: "destructive" });
+                    // set higher distress confidence and trigger SOS with message
+                    setState(prev => ({ ...prev, distressConfidence: 0.95 }));
+                    // include the transcript in the alert
+                    triggerSOS(`Heard: "${transcript}"`);
+                  }
+                }
+              }
+            }
+          };
+
+          speechRecognition.current.onerror = (e: any) => {
+            console.warn("SpeechRecognition error", e);
+          };
+
+          try { speechRecognition.current.start(); } catch (e) { console.warn('SpeechRecognition start failed', e); }
+        }
+      } catch (e) {
+        console.warn("SpeechRecognition not available:", e);
       }
 
       setState(prev => ({
@@ -144,6 +188,16 @@ export const useSafetyMonitoring = () => {
     
     locationTracker.current?.stop();
     motionDetector.current?.stop();
+    try {
+      if (speechRecognition.current) {
+        speechRecognition.current.onresult = null;
+        speechRecognition.current.onerror = null;
+        try { speechRecognition.current.stop(); } catch {}
+        speechRecognition.current = null;
+      }
+    } catch (e) {
+      console.warn('Error stopping SpeechRecognition', e);
+    }
     
     setState(prev => ({
       ...prev,
@@ -158,7 +212,7 @@ export const useSafetyMonitoring = () => {
     });
   };
 
-  const triggerSOS = async () => {
+  const triggerSOS = async (message?: string) => {
     if (sosSending.current) { console.log('SOS send already in progress'); return; }
     sosSending.current = true;
     setState(prev => ({ ...prev, status: "distress" }));
@@ -185,6 +239,7 @@ export const useSafetyMonitoring = () => {
             latitude: location?.lat ?? null,
             longitude: location?.lng ?? null,
             distressLevel: state.distressConfidence > 0.5 ? "HIGH" : "MEDIUM",
+            message,
           }),
         }
       );
@@ -198,6 +253,7 @@ export const useSafetyMonitoring = () => {
           variant: "destructive",
         });
         console.log("SMS sent successfully:", result);
+        sosSending.current = false;
       } else {
         throw new Error(result.error || "Failed to send SMS");
       }

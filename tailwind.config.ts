@@ -60,6 +60,16 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        // Brand palette for dark purple UI
+        brand: {
+          900: "#160420",
+          800: "#2a0638",
+          700: "#40104f",
+        },
+        accent: {
+          300: "#ff7ab6",
+          200: "#ffc0dd",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
